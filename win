@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Колесо Удачи!</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #8bc6ec 0%, #9599e2 100%);
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: #333;
+            overflow: hidden;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+            z-index: 10;
+            position: relative;
+        }
+        h1 {
+            color: #ff6b6b;
+            margin-bottom: 20px;
+        }
+        #spinButton {
+            background-color: #ff6b6b;
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px 0;
+        }
+        #spinButton:hover {
+            background-color: #ff5252;
+            transform: scale(1.05);
+        }
+        #claimButton {
+            background-color: #4ecdc4;
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            display: none; /* Сначала скрыта */
+        }
+        #claimButton:hover {
+            background-color: #2a9d8f;
+        }
+        .wheel-container {
+            width: 300px;
+            height: 300px;
+            position: relative;
+            margin: 0 auto;
+        }
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.21, 0.99);
+            transform: rotate(0deg);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+        .section {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: bottom right;
+            left: 0;
+            top: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            user-select: none;
+        }
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 40px;
+            z-index: 100;
+            font-size: 2em;
+        }
+        .hidden-message {
+            display: none;
+            margin-top: 30px;
+            animation: reveal 1s ease-out forwards;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 5px solid #ff6b6b;
+        }
+        @keyframes reveal {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0.7;
+            animation: confetti-fall 5s linear infinite;
+            z-index: 1;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 0.7; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+<!-- Контейнер для конфетти -->
+<div id="confetti-container"></div>
+
+<div class="container">
+    <h1>🎡 Колесо Эмоций!</h1>
+    <p>Нажми на кнопку и узнай, что тебя ждет сегодня!</p>
+
+    <div class="wheel-container">
+        <div class="pointer">▼</div>
+        <div class="wheel" id="wheel">
+            <!-- Секции колеса будут созданы через JavaScript -->
+        </div>
+    </div>
+
+    <button id="spinButton">Крутить колесо!</button>
+    <button id="claimButton">Забрать приз!</button>
+
+    <div id="hiddenMessage" class="hidden-message">
+        <!-- Сообщение, которое увидит девушка -->
+        <p>Поздравляю, кто бы мог подумать что тут будет? ахах , думаю это уже было ожидаемо)</p>
+        <p>Если вдруг ты не поняла , я хочу оформить тебе букетик цветов! Хотя , думаю ты точно уже все просекла , думаю не скоро еще переплюну такой трюк от самого же себя, ахах.</p>
+        <p>Хочу чтобы ты также выбрала день и период в который я могу заказать всю эту красоту для тебя!</p>
+        <!-- ВСТАВЬТЕ СВОЙ ТЕКСТ, ЕСЛИ ХОТИТЕ ЧТО-ТО ИЗМЕНИТЬ -->
+    </div>
+</div>
+
+<script>
+    // Эмодзи для секций колеса
+    const emojis = ['😂', '🤩', '😍', '🥳', '😎', '🤗', '😊', '🌸'];
+    // Находим индекс эмодзи букета (целевой приз)
+    const targetPrizeIndex = emojis.indexOf('🌸');
+    let canSpin = true;
+
+    // Создаем колесо
+    const wheel = document.getElementById('wheel');
+    const wheelSections = emojis.length;
+    const anglePerSection = 360 / wheelSections;
+
+    for (let i = 0; i < wheelSections; i++) {
+        const section = document.createElement('div');
+        section.className = 'section';
+        section.style.transform = `rotate(${i * anglePerSection}deg)`;
+        section.style.backgroundColor = `hsl(${i * (360 / wheelSections)}, 70%, 80%)`;
+        section.textContent = emojis[i];
+        wheel.appendChild(section);
+    }
+
+    // Функция для вращения колеса
+    document.getElementById('spinButton').addEventListener('click', function() {
+        if (!canSpin) return;
+        canSpin = false;
+
+        // Случайное количество полных оборотов + смещение до целевой секции
+        const spins = 4 + Math.floor(Math.random() * 4); // От 4 до 7 оборотов
+        // Вычисляем конечный угол так, чтобы указатель остановился на букете
+        const finalAngle = spins * 360 + (360 - (targetPrizeIndex * anglePerSection)) - (anglePerSection / 2);
+
+        // Применяем анимацию вращения
+        wheel.style.transform = `rotate(${finalAngle}deg)`;
+
+        // Показываем кнопку "Забрать приз" после остановки колеса
+        setTimeout(function() {
+            createConfetti(); // Запускаем конфетти!
+            document.getElementById('claimButton').style.display = 'block';
+        }, 4100); // Время должно совпадать с длительностью анимации (4s)
+    });
+
+    // Функция для показа сообщения
+    document.getElementById('claimButton').addEventListener('click', function() {
+        document.getElementById('hiddenMessage').style.display = 'block';
+        this.style.display = 'none'; // Скрываем кнопку "Забрать приз"
+        createConfetti(); // Еще больше конфетти!
+    });
+
+    // Функция для создания конфетти
+    function createConfetti() {
+        const confettiContainer = document.getElementById('confetti-container');
+        const colors = ['#ff6b6b', '#ffa726', '#ffee58', '#4ecdc4', '#42a5f5', '#cdb4db'];
+
+        for (let i = 0; i < 50; i++) {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            confettiContainer.appendChild(confetti);
+
+            setTimeout(() => {
+                confetti.remove();
+            }, 5000);
+        }
+    }
+</script>
+</body>
+</html>
